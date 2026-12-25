@@ -6,10 +6,14 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const DEFAULT_VIEW = { center: [44.648, -63.605], zoom: 12 };
 const map = L.map("map", { preferCanvas: true }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
 let defaultPanelHtml = null;
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-  attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-  subdomains: "abcd",
-  maxZoom: 19,
+// Esri dark gray canvas + labels (CARTO tiles return "API key required").
+const esriCanvas = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+L.tileLayer(esriCanvas + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+  attribution: "Esri, HERE, Garmin, OpenStreetMap contributors, and the GIS user community",
+  maxZoom: 16,
+}).addTo(map);
+L.tileLayer(esriCanvas + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 16,
 }).addTo(map);
 
 const routeLayer = L.layerGroup().addTo(map);
