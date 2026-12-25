@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sagarbhandari.name.np/halifax-transit-explorer/sitemap.xml

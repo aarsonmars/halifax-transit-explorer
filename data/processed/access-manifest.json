@@ -1,0 +1,14 @@
+{
+  "built": "2026-12-25T00:55:48.805233+00:00",
+  "source": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/arcgis/rest/services/Census_2021_Dissemination_Areas/FeatureServer/0/query",
+  "disseminationAreas": 610,
+  "totalPopulation2021": 440072,
+  "method": "Unioned 400/800 m straight-line buffers around stops with at least four departures/hour; DA population allocated by intersected area share; EPSG:32620.",
+  "outputs": {
+    "brt-network.geojson": 43191,
+    "app-data.json": 1932423,
+    "manifest.json": 1362,
+    "access.json": 3869,
+    "dissemination-areas.geojson": 1368454
+  }
+}

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halifax Transit Explorer</title>
+  <meta name="description" content="Explore Halifax Transit frequency, access, ridership, population density, and proposed BRT routes using GTFS, passenger counts, census, and HRM open data.">
+  <link rel="canonical" href="https://sagarbhandari.name.np/halifax-transit-explorer/">
+  <meta property="og:title" content="Halifax Transit Explorer">
+  <meta property="og:description" content="Where is frequent transit actually available, when does it disappear, and where is ridership demand high relative to scheduled service?">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sagarbhandari.name.np/halifax-transit-explorer/">
+  <meta name="description" content="Explore Halifax Transit frequency, ridership, shelters, and proposed rapid transit using open GTFS, passenger-count, and GIS data.">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="css/app.css?v=20261225b">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Halifax open data · GTFS · Passenger counts · GIS</p>
+      <h1>Halifax Transit Explorer</h1>
+      <p class="subtitle">Where is frequent transit actually available, when does it disappear, and where is ridership demand high relative to scheduled service?</p>
+    </div>
+    <div class="feed-card" id="feed-card">Loading data…</div>
+  </header>
+
+  <main class="layout">
+    <section class="map-card">
+      <div class="controls">
+        <div class="control-group" aria-label="Day type">
+          <button data-day="weekday" class="active">Weekday</button>
+          <button data-day="saturday">Saturday</button>
+          <button data-day="sunday">Sunday</button>
+        </div>
+        <div class="control-group" aria-label="Time period">
+          <button data-period="am">AM peak</button>
+          <button data-period="midday">Midday</button>
+          <button data-period="pm" class="active">PM peak</button>
+          <button data-period="evening">Evening</button>
+          <button data-period="late">Late</button>
+        </div>
+        <div class="toggle-group" aria-label="Map layers">
+          <label class="toggle"><input type="checkbox" id="show-stops" checked> Stops</label>
+          <label class="toggle"><input type="checkbox" id="show-brt"> Proposed BRT</label>
+          <label class="toggle"><input type="checkbox" id="show-da"> Population density</label>
+        </div>
+        <select id="route-select" aria-label="Select a route"></select>
+      </div>
+      <div id="map" role="application" aria-label="Map of Halifax Transit routes and stops"></div>
+      <div class="legend">
+        <span><i class="line frequent"></i>≤15 min</span>
+        <span><i class="line medium"></i>16–20 min</span>
+        <span><i class="line low"></i>21–30 min</span>
+        <span><i class="line sparse"></i>&gt;30 min</span>
+        <span><i class="dot frequent-dot"></i>Frequent stop, at least 4 departures/hour</span>
+        <span><i class="dot"></i>Less frequent stop, shown when zoomed in</span>
+        <span class="brt-legend" id="brt-legend" hidden>
+          <strong>Proposed rapid transit:</strong>
+          <i class="line" style="background:#ef4444"></i>Red Line
+          <i class="line" style="background:#a855f7"></i>Purple Line
+          <i class="line" style="background:#facc15"></i>Yellow Line
+          <i class="line" style="background:#22c55e"></i>Green Line
+          <i class="line" style="background:#38bdf8"></i>Proposed ferry
+          <i class="dot" style="background:#fff;border:2px solid #0b0f16"></i>Proposed BRT stop
+        </span>
+        <span class="density-legend" id="density-legend" hidden>
+          <strong>Population density, people/km² (2021):</strong>
+          <i class="swatch" style="background:#334155"></i>&lt;300
+          <i class="swatch" style="background:#2dd4bf"></i>300–1,000
+          <i class="swatch" style="background:#fbbf24"></i>1,000–2,000
+          <i class="swatch" style="background:#fb923c"></i>2,000–4,000
+          <i class="swatch" style="background:#f472b6"></i>&gt;4,000
+        </span>
+      </div>
+    </section>
+
+    <aside class="panel" id="panel">
+      <h2>Explore the network</h2>
+      <p>Click a route line or stop, or choose a route above. Change the day and period to see how the frequent network shrinks outside weekday peaks.</p>
+      <div id="summary"></div>
+    </aside>
+  </main>
+
+  <section class="findings" id="findings" aria-label="Headline findings"></section>
+
+
+  <section class="card" id="access-card">
+    <h2>Who can reach frequent service?</h2>
+    <p class="muted" id="access-intro"></p>
+    <div id="access-chart"></div>
+    <p class="muted">Frequent means at least four scheduled departures per hour from a stop in the selected period, across all routes. Population is 2021 Census dissemination-area population allocated by the share of each area inside unioned straight-line buffers. This is not a walking-network route.</p>
+  </section>
+
+  <section class="card">
+    <h2>Demand vs. scheduled service</h2>
+    <p class="muted">Top bus routes by recorded 2026 boardings. Boardings per weekday trip is an approximate productivity indicator: average daily 2026 boardings divided by scheduled weekday trips in the current GTFS feed. It is not crowding or passenger load.</p>
+    <div id="demand-chart"></div>
+  </section>
+
+  <section class="card methodology">
+    <h2>How this works</h2>
+    <div class="method-grid">
+      <div>
+        <h3>Schedules are real</h3>
+        <p>Frequency comes from Halifax Transit's GTFS feed for a representative Wednesday, Saturday, and Sunday. Route headway is the average scheduled gap implied by trip starts in the selected period; the route panel also shows the maximum gap.</p>
+      </div>
+      <div>
+        <h3>Ridership is recorded boardings</h3>
+        <p>Boardings come from HRM automated passenger counters by route, direction, date, and half-hour. They are not stop-level counts, alightings, or crowding. HRM removes some incorrect counter values.</p>
+      </div>
+      <div>
+        <h3>Access is estimated, not routed</h3>
+        <p>Population access uses 2021 Census dissemination areas. Buffers around frequent stops are unioned so overlapping catchments are not double-counted, then each area's population is allocated by intersected area share. Straight-line distance can overstate access where water, highways, or missing sidewalks block the walk.</p>
+      </div>
+      <div>
+        <h3>Data and licence</h3>
+        <p>Contains information licenced under the Open Government Licence—Halifax. This independent project is not endorsed by Halifax Regional Municipality or Halifax Transit. Always check official sources before travelling.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Built by Sagar Bhandari · Stage 2 preview · Data sources: Halifax Transit GTFS, HRM Open Data
+  </footer>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="js/app.js?v=20261225b"></script>
+</body>
+</html>
