@@ -151,7 +151,7 @@ footer { color: var(--muted); text-align: center; padding: 1rem 1rem 2.2rem; fon
 
 .toggle-group { display: inline-flex; align-items: center; gap: 0.9rem; flex-wrap: nowrap; }
 .toggle { white-space: nowrap; }
-/* Basemap matches Intersection Explorer: Esri dark gray, no brightening */
+.leaflet-tile-pane { filter: brightness(0.72) contrast(1.08) saturate(0.85); }
 .density-legend { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 .density-legend[hidden] { display: none; }
 .density-legend .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; margin-left: 0.45rem; }
