@@ -18,6 +18,8 @@ L.tileLayer(esriCanvas + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
 
 const routeLayer = L.layerGroup().addTo(map);
 const stopLayer = L.layerGroup().addTo(map);
+const animLayer = L.layerGroup().addTo(map);
+let animFrame = null;
 let brtLayer = null;
 let brtCasingLayer = null;
 let brtStopLayer = null;
@@ -126,7 +128,7 @@ function renderMap() {
       if (!state.selectedRoute && zoom < 13 && perHour < 4) continue;
       const baseRadius = Math.min(6, 1.8 + Math.sqrt(perHour) * 1.1);
       const marker = L.circleMarker([stop.lat, stop.lon], {
-        radius: state.selectedRoute ? 4.5 : zoom < 12 ? 2 : zoom < 13 ? Math.min(3.2, baseRadius) : baseRadius,
+        radius: state.selectedRoute ? 3.2 : zoom < 12 ? 2 : zoom < 13 ? Math.min(3.2, baseRadius) : baseRadius,
         color: "#0b0f16", weight: 0.5,
         fillColor: state.selectedRoute ? "#ffffff" : perHour >= 4 ? "#2dd4bf" : "#e8eef6",
         fillOpacity: zoom < 13 && !state.selectedRoute ? 0.62 : 0.78,
@@ -136,6 +138,25 @@ function renderMap() {
       marker.addTo(stopLayer);
     }
   }
+  if ($("#show-stops").checked) {
+    // Terminals: star symbol, slightly bigger than stops, on the full map too.
+    const ends = state.selectedRoute
+      ? routeDirs.filter((r) => r.routeId === state.selectedRoute && r.shape.length)
+          .map((r) => [r.shape[r.shape.length - 1][1], r.shape[r.shape.length - 1][0]])
+      : [];
+    for (const stop of state.data.stops.filter((s) => s.isStation)) {
+      const onRoute = ends.some((e) => map.distance(e, [stop.lat, stop.lon]) < 350);
+      const star = L.marker([stop.lat, stop.lon], {
+        icon: L.divIcon({
+          className: "terminal-star-marker",
+          html: `<div class="terminal-star${onRoute ? " on-route" : ""}">★</div>`,
+          iconSize: [20, 20], iconAnchor: [10, 10],
+        }),
+      });
+      star.bindTooltip(`${stop.name} · terminal`);
+      star.addTo(stopLayer);
+    }
+  }
   if ($("#show-brt")?.checked && brtLayer) {
     brtCasingLayer.bringToFront();
     brtLayer.bringToFront();
@@ -143,6 +164,96 @@ function renderMap() {
   }
   renderSummary();
   renderAccess();
+}
+
+// Subtle animated dot(s) travelling the selected route, pausing at stops.
+// Illustrative only: constant speed along the GTFS shape, stops projected
+// onto the shape; not a live vehicle or scheduled timing.
+function stopRouteAnimation() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animFrame = null;
+  animLayer.clearLayers();
+}
+function startRouteAnimation(routeId) {
+  stopRouteAnimation();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const day = state.data.days[state.day];
+  const dirs = Object.values(day.routeDirs).filter((rd) => rd.routeId === routeId && rd.shape.length > 1);
+  if (!dirs.length) return;
+  const routeStops = state.data.stops.filter((s) => (day.stopRoutes[s.id] || []).includes(routeId));
+  const runners = dirs.map((rd, i) => {
+    const pts = rd.shape.map(([lon, lat]) => [lat, lon]);
+    const cum = [0];
+    for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + map.distance(pts[k - 1], pts[k]));
+    const total = cum[cum.length - 1];
+    // Project each served stop onto the shape to find pause distances.
+    const pauses = [];
+    for (const s of routeStops) {
+      let best = null;
+      for (let k = 1; k < pts.length; k++) {
+        const [ay, ax] = pts[k - 1], [by, bx] = pts[k];
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy || 1e-12;
+        let u = ((s.lon - ax) * dx + (s.lat - ay) * dy) / len2;
+        u = Math.max(0, Math.min(1, u));
+        const px = ax + u * dx, py = ay + u * dy;
+        const d = (s.lon - px) ** 2 + (s.lat - py) ** 2;
+        if (!best || d < best.d) best = { d, dist: cum[k - 1] + u * (cum[k] - cum[k - 1]) };
+      }
+      if (best && best.d < 0.002 ** 2) pauses.push(best.dist);
+    }
+    pauses.sort((a, b) => a - b);
+    const deduped = pauses.filter((d, k) => k === 0 || d - pauses[k - 1] > 90);
+    const marker = L.marker(pts[0], {
+      interactive: false,
+      icon: L.divIcon({
+        className: "route-dot-marker",
+        html: '<div class="route-dot"></div>',
+        iconSize: [12, 12], iconAnchor: [6, 6],
+      }),
+    }).addTo(animLayer);
+    const halo = marker;
+    return { pts, cum, total, pauses: deduped, marker, halo, offset: i * 0.5 };
+  });
+  const PAUSE_MS = 380;
+  const start = performance.now();
+  const posAt = (r, dist) => {
+    let k = r.cum.findIndex((c) => c >= dist);
+    if (k <= 0) return r.pts[0];
+    if (k === -1) return r.pts[r.pts.length - 1];
+    const seg = r.cum[k] - r.cum[k - 1] || 1;
+    const u = (dist - r.cum[k - 1]) / seg;
+    return [r.pts[k - 1][0] + u * (r.pts[k][0] - r.pts[k - 1][0]),
+            r.pts[k - 1][1] + u * (r.pts[k][1] - r.pts[k - 1][1])];
+  };
+  const tick = (now) => {
+    for (const r of runners) {
+      const travelMs = Math.max(22000, Math.min(52000, r.total * 3.4));
+      const cycleMs = travelMs + r.pauses.length * PAUSE_MS + 900;
+      let t = ((now - start) / cycleMs + r.offset) % 1 * cycleMs;
+      let dist = r.total;
+      // Walk the timeline: travel segments between pauses, then dwell.
+      let prev = 0, elapsed = 0, placed = false;
+      for (const pd of [...r.pauses, r.total]) {
+        const segMs = travelMs * (pd - prev) / r.total;
+        if (t < elapsed + segMs) {
+          dist = prev + (pd - prev) * ((t - elapsed) / (segMs || 1));
+          placed = true; break;
+        }
+        elapsed += segMs;
+        if (pd < r.total) {
+          if (t < elapsed + PAUSE_MS) { dist = pd; placed = true; break; }
+          elapsed += PAUSE_MS;
+        }
+        prev = pd;
+      }
+      if (!placed) dist = r.total;
+      const pos = posAt(r, dist);
+      r.marker.setLatLng(pos);
+    }
+    animFrame = requestAnimationFrame(tick);
+  };
+  animFrame = requestAnimationFrame(tick);
 }
 
 function showStop(stop) {
@@ -196,6 +307,7 @@ function selectRoute(routeId) {
     <p class="muted">*Approximate: average daily 2026 boardings divided by current scheduled weekday trips. Not crowding.</p>
     <div id="summary"></div>`;
   renderMap();
+  startRouteAnimation(routeId);
   zoomToRoute(dirs);
 }
 
@@ -206,6 +318,7 @@ function zoomToRoute(dirs) {
 }
 
 function clearRouteSelection() {
+  stopRouteAnimation();
   state.selectedRoute = null;
   $("#route-select").value = "";
   if (defaultPanelHtml) $("#panel").innerHTML = defaultPanelHtml;

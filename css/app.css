@@ -151,7 +151,7 @@ footer { color: var(--muted); text-align: center; padding: 1rem 1rem 2.2rem; fon
 
 .toggle-group { display: inline-flex; align-items: center; gap: 0.9rem; flex-wrap: nowrap; }
 .toggle { white-space: nowrap; }
-.leaflet-tile-pane { filter: brightness(1.7) contrast(1.1); }
+/* Basemap matches Intersection Explorer: Esri dark gray, no brightening */
 .density-legend { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 .density-legend[hidden] { display: none; }
 .density-legend .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; margin-left: 0.45rem; }
@@ -159,3 +159,23 @@ footer { color: var(--muted); text-align: center; padding: 1rem 1rem 2.2rem; fon
 .brt-legend { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 .brt-legend[hidden] { display: none; }
 .brt-legend .line { margin-left: 0.45rem; height: 6px; }
+
+/* Animated dot on selected route: route-colour core, soft edge */
+.route-dot-marker { background: transparent; border: none; }
+.route-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(254, 240, 138, 1) 0%,
+    rgba(250, 204, 21, 0.95) 35%,
+    rgba(250, 204, 21, 0.45) 65%,
+    rgba(250, 204, 21, 0) 100%);
+}
+
+/* Terminal stars */
+.terminal-star-marker { background: transparent; border: none; }
+.terminal-star {
+  font-size: 15px; line-height: 20px; text-align: center; color: #fbbf24;
+  text-shadow: 0 0 3px #0b0f16, 0 0 3px #0b0f16, 0 1px 2px #0b0f16;
+}
+.terminal-star.on-route { font-size: 21px; color: #ffffff; text-shadow: 0 0 6px rgba(250,204,21,0.9), 0 0 3px #0b0f16; }
+.legend .star { color: #fbbf24; font-style: normal; margin-right: 0.3rem; }
