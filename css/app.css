@@ -179,3 +179,27 @@ footer { color: var(--muted); text-align: center; padding: 1rem 1rem 2.2rem; fon
 }
 .terminal-star.on-route { font-size: 21px; color: #ffffff; text-shadow: 0 0 6px rgba(250,204,21,0.9), 0 0 3px #0b0f16; }
 .legend .star { color: #fbbf24; font-style: normal; margin-right: 0.3rem; }
+
+/* --- Fit-to-screen: map + controls in first viewport --- */
+.hero { padding:.7rem clamp(1rem,4vw,3.5rem) .55rem; align-items:center; gap:1.2rem; }
+.hero h1 { font-size:clamp(1.55rem,2.6vw,2.1rem); }
+.subtitle { font-size:.95rem; margin:.25rem 0 0; max-width:820px; }
+.feed-card { padding:.55rem .85rem; font-size:.84rem; }
+.feed-card strong { font-size:.95rem; }
+.controls { padding:.45rem .7rem; gap:.5rem; }
+.legend { padding:.45rem .9rem; }
+#map { height:calc(100dvh - 300px); min-height:360px; }
+.panel { padding:1rem 1.1rem; top:.55rem; max-height:calc(100dvh - 140px); }
+.panel h2 { font-size:1.25rem; margin-bottom:.35rem; }
+.panel .stat-grid { margin:.65rem 0; gap:.55rem; }
+.stat { padding:.55rem .65rem; }
+.stat strong { font-size:1.12rem; }
+@media (max-width:1500px) and (min-width:901px) {
+  #map { height:calc(100dvh - 340px); }
+  .subtitle { font-size:.9rem; }
+}
+@media (max-width:900px) {
+  .hero { padding:1rem 1rem .6rem; }
+  #map { height:520px; min-height:0; }
+  .panel { max-height:none; }
+}
